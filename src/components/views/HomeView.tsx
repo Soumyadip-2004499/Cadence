@@ -298,6 +298,10 @@ export const HomeView: React.FC = () => {
           </section>
         </>
       ) : null}
+
+      <footer className="pt-8 mt-6 border-t border-[var(--border)] text-center font-mono-num text-[11px] tracking-wide text-[var(--ink-muted)]">
+        © 2026 Cadence. All rights reserved. Owned by Soumyadip
+      </footer>
     </div>
   );
 };
