@@ -57,6 +57,8 @@ interface PlayerContextValue {
   setSettingsModalOpen: (open: boolean) => void;
   createPlaylistOpen: boolean;
   setCreatePlaylistOpen: (open: boolean) => void;
+  pendingPlaylistTrackId: string | null;
+  setPendingPlaylistTrackId: (id: string | null) => void;
   contextMenu: ContextMenuState | null;
   setContextMenu: (m: ContextMenuState | null) => void;
   sleepTimerEnd: number | null;
@@ -166,6 +168,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [createPlaylistOpen, setCreatePlaylistOpen] = useState(false);
+  const [pendingPlaylistTrackId, setPendingPlaylistTrackId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
   // Settings
@@ -916,7 +919,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (contextMenu) setContextMenu(null);
         else if (commandPaletteOpen) setCommandPaletteOpen(false);
         else if (settingsModalOpen) setSettingsModalOpen(false);
-        else if (createPlaylistOpen) setCreatePlaylistOpen(false);
+        else if (createPlaylistOpen) {
+          setCreatePlaylistOpen(false);
+          setPendingPlaylistTrackId(null);
+        }
         else if (nowPlayingOpen) minimizeNowPlaying();
         return;
       }
@@ -1032,6 +1038,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setSettingsModalOpen,
     createPlaylistOpen,
     setCreatePlaylistOpen,
+    pendingPlaylistTrackId,
+    setPendingPlaylistTrackId,
     contextMenu,
     setContextMenu,
     sleepTimerEnd,

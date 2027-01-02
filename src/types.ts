@@ -84,9 +84,20 @@ export interface ToastItem {
   kind?: 'info' | 'success' | 'error';
 }
 
+export interface ContextMenuAnchorRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
 export interface ContextMenuState {
   x: number;
   y: number;
+  anchorRect?: ContextMenuAnchorRect;
   track: Track;
+  list?: Track[];
   playlistId?: string;
 }

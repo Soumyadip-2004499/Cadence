@@ -1,32 +1,54 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 
 export const CreatePlaylistModal: React.FC = () => {
-  const { createPlaylistOpen, setCreatePlaylistOpen, createPlaylist, openPlaylist } = usePlayer();
+  const {
+    createPlaylistOpen,
+    setCreatePlaylistOpen,
+    pendingPlaylistTrackId,
+    setPendingPlaylistTrackId,
+    tracks,
+    createPlaylist,
+    openPlaylist,
+  } = usePlayer();
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
+
+  const pendingTrack = useMemo(
+    () =>
+      pendingPlaylistTrackId
+        ? tracks.find((t) => t.id === pendingPlaylistTrackId) ?? null
+        : null,
+    [pendingPlaylistTrackId, tracks]
+  );
+
+  const closeModal = () => {
+    setName('');
+    setDesc('');
+    setPendingPlaylistTrackId(null);
+    setCreatePlaylistOpen(false);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    const pl = createPlaylist(name, desc);
-    setName('');
-    setDesc('');
-    setCreatePlaylistOpen(false);
+    const initialIds = pendingPlaylistTrackId ? [pendingPlaylistTrackId] : [];
+    const pl = createPlaylist(name, desc, initialIds);
+    closeModal();
     openPlaylist(pl.id);
   };
 
   return (
     <AnimatePresence>
       {createPlaylistOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setCreatePlaylistOpen(false)}
+            onClick={closeModal}
             className="absolute inset-0 bg-[var(--bg-scrim)] backdrop-blur-sm"
           />
           <motion.div
@@ -36,10 +58,19 @@ export const CreatePlaylistModal: React.FC = () => {
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             className="relative z-10 w-full max-w-[420px] rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-lg)] overflow-hidden"
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
-              <h2 className="text-[15px] font-semibold text-[var(--ink)]">New Playlist</h2>
+            <div className="flex items-start justify-between px-5 py-4 border-b border-[var(--border)]">
+              <div className="min-w-0 pr-3">
+                <h2 className="text-[15px] font-semibold text-[var(--ink)]">New Playlist</h2>
+                {pendingTrack && (
+                  <p className="text-[12px] text-[var(--accent)] truncate mt-0.5">
+                    With &ldquo;{pendingTrack.title}&rdquo;
+                  </p>
+                )}
+              </div>
               <button
-                onClick={() => setCreatePlaylistOpen(false)}
+                type="button"
+                onClick={closeModal}
+                aria-label="Close"
                 className="p-1 rounded-full text-[var(--ink-muted)] hover:text-[var(--ink)]"
               >
                 <X className="w-4 h-4" />
@@ -75,7 +106,7 @@ export const CreatePlaylistModal: React.FC = () => {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setCreatePlaylistOpen(false)}
+                  onClick={closeModal}
                   className="h-9 px-4 rounded-lg text-[13px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
                 >
                   Cancel

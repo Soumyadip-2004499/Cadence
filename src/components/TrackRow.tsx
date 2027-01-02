@@ -55,11 +55,14 @@ export const TrackRow: React.FC<TrackRowProps> = ({
     openNowPlaying,
     isLiked,
     toggleLike,
+    contextMenu,
     setContextMenu,
   } = usePlayer();
 
   const isActive = currentTrack?.id === track.id;
   const liked = isLiked(track.id);
+  const menuOpen =
+    contextMenu?.track.id === track.id && contextMenu?.playlistId === playlistId;
 
   const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isActive) {
@@ -70,9 +73,41 @@ export const TrackRow: React.FC<TrackRowProps> = ({
     }
   };
 
-  const openMenu = (e: React.MouseEvent) => {
+  const openMenuFromButton = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
     e.stopPropagation();
-    setContextMenu({ x: e.clientX, y: e.clientY, track, playlistId });
+    if (menuOpen) {
+      setContextMenu(null);
+      return;
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    setContextMenu({
+      x: r.right,
+      y: r.bottom,
+      anchorRect: {
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+      },
+      track,
+      list,
+      playlistId,
+    });
+  };
+
+  const openMenuFromContext = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      track,
+      list,
+      playlistId,
+    });
   };
 
   return (
@@ -81,16 +116,14 @@ export const TrackRow: React.FC<TrackRowProps> = ({
       tabIndex={0}
       onClick={handleRowClick}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (isActive) openNowPlaying(e.currentTarget);
           else playTrack(track, list);
         }
       }}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        openMenu(e);
-      }}
+      onContextMenu={openMenuFromContext}
       className={`bouncy-card group grid items-center gap-3 px-3 py-2 rounded-xl select-none ${
         showAlbum
           ? 'grid-cols-[32px_minmax(0,1.5fr)_minmax(0,1fr)_72px_58px_68px]'
@@ -172,7 +205,12 @@ export const TrackRow: React.FC<TrackRowProps> = ({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center justify-end gap-1">
+      <div
+        className="flex items-center justify-end gap-1"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           onClick={(e) => {
@@ -180,19 +218,26 @@ export const TrackRow: React.FC<TrackRowProps> = ({
             toggleLike(track.id);
           }}
           aria-label={liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-          className={`p-1.5 rounded-full transition-all ${
+          className={`bouncy-tap p-1.5 rounded-full transition-opacity ${
             liked
               ? 'text-[var(--accent)] opacity-100'
-              : 'text-[var(--ink-muted)] opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-[var(--ink)]'
+              : 'text-[var(--ink-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--ink)]'
           }`}
         >
           <Heart className={`w-4 h-4 stroke-[1.75] ${liked ? 'fill-current' : ''}`} />
         </button>
         <button
           type="button"
-          onClick={openMenu}
+          data-track-menu-btn={track.id}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
           aria-label="Track options"
-          className="p-1.5 rounded-full text-[var(--ink-muted)] opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-[var(--ink)] hover:bg-[var(--bg-active)] transition-all"
+          onClick={openMenuFromButton}
+          className={`bouncy-tap p-1.5 rounded-full transition-opacity ${
+            menuOpen
+              ? 'opacity-100 text-[var(--ink)] bg-[var(--bg-active)]'
+              : 'text-[var(--ink-muted)] opacity-60 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--ink)] hover:bg-[var(--bg-active)]'
+          }`}
         >
           <MoreHorizontal className="w-4 h-4" />
         </button>
