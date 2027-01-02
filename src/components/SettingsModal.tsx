@@ -35,11 +35,11 @@ export const SettingsModal: React.FC = () => {
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={{ opacity: 0, scale: 0.86, y: 18 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-            className="relative z-10 w-full max-w-[500px] max-h-[85vh] flex flex-col rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-lg)] overflow-hidden"
+            exit={{ opacity: 0, scale: 0.84, y: 16 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 26, mass: 0.78 }}
+            className="frosted-glass relative z-10 w-full max-w-[500px] max-h-[85vh] flex flex-col rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/92 shadow-[var(--shadow-lg)] overflow-hidden"
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
               <h2 className="text-[15px] font-semibold text-[var(--ink)]">Preferences</h2>

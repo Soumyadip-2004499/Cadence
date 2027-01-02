@@ -13,6 +13,7 @@ export const LibraryView: React.FC = () => {
   const { tracks, isRefreshingLibrary, refreshLibrary, playTrack } = usePlayer();
   const [tab, setTab] = useState<LibrarySubTab>('songs');
   const [sortBy, setSortBy] = useState<SortKey>('title');
+  const [capsulePulse, setCapsulePulse] = useState(0);
 
   const sortedTracks = useMemo(() => {
     const copy = [...tracks];
@@ -132,16 +133,24 @@ export const LibraryView: React.FC = () => {
 
       {/* Tabs & Sort */}
       <div className="flex items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div className="frosted-glass inline-flex items-center p-1 rounded-xl bg-[var(--bg-surface-2)]/85 border border-[var(--border)]">
+        <div
+          key={`lib-cap-${capsulePulse}`}
+          className={`frosted-glass inline-flex items-center p-1 rounded-xl bg-[var(--bg-surface-2)]/85 border border-[var(--border)] ${
+            capsulePulse > 0 ? 'capsule-pulse' : ''
+          }`}
+        >
           {(['songs', 'albums', 'artists'] as LibrarySubTab[]).map((t) => {
             const active = tab === t;
             return (
               <motion.button
                 key={t}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.89 }}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.9 }}
                 transition={BOUNCE_SPRING}
-                onClick={() => setTab(t)}
+                onClick={() => {
+                  setTab(t);
+                  setCapsulePulse((p) => p + 1);
+                }}
                 className={`relative px-4 py-1.5 rounded-lg text-[13px] font-medium capitalize transition-colors ${
                   active ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}

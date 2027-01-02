@@ -1,25 +1,27 @@
-// ColorOS 17-inspired tactile spring & bounce physics tokens
+// ColorOS 17-inspired single-physics liquid bubble & bounce tokens
 // (Theme colors remain strictly Cadence's archival paper / matte obsidian + vermilion.)
+
+export const BUBBLE_EASE = [0.22, 1.28, 0.36, 1] as const;
 
 export const TAB_GLIDER_SPRING = {
   type: 'spring' as const,
-  stiffness: 460,
-  damping: 25,
-  mass: 0.72,
+  stiffness: 420,
+  damping: 26,
+  mass: 0.74,
 };
 
 export const BOUNCE_SPRING = {
   type: 'spring' as const,
-  stiffness: 520,
-  damping: 21,
+  stiffness: 460,
+  damping: 19,
   mass: 0.68,
 };
 
 export const POPOVER_SPRING = {
   type: 'spring' as const,
-  stiffness: 480,
-  damping: 24,
-  mass: 0.7,
+  stiffness: 420,
+  damping: 23,
+  mass: 0.72,
 };
 
 export const SHEET_OPEN_TRANSITION = {

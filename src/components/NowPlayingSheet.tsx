@@ -28,6 +28,7 @@ import {
 import type { PlayerArtMode } from '../types';
 import { Artwork } from './Artwork';
 import { InspectorPanel } from './InspectorPanel';
+import { ShootingStarBar } from './ShootingStarBar';
 import { ThemeToggleButton } from './ThemeToggleButton';
 import { Visualizer } from './Visualizer';
 
@@ -75,7 +76,10 @@ export const NowPlayingSheet: React.FC = () => {
 
   const [vizStyle, setVizStyle] = useState<'bars' | 'wave'>('bars');
   const [sleepMenuOpen, setSleepMenuOpen] = useState(false);
+  const [customTimerOpen, setCustomTimerOpen] = useState(false);
+  const [customMinutes, setCustomMinutes] = useState('');
   const [timerBounceKey, setTimerBounceKey] = useState(0);
+  const [modeCapsulePulse, setModeCapsulePulse] = useState(0);
   const [isMorphing, setIsMorphing] = useState(false);
 
   // Cache origin offsets ONLY when open state changes so audio timeupdate ticks never trigger layout reflow
@@ -99,11 +103,12 @@ export const NowPlayingSheet: React.FC = () => {
   }
 
   useEffect(() => {
-    if (!nowPlayingOpen) setSleepMenuOpen(false);
+    if (!nowPlayingOpen) {
+      setSleepMenuOpen(false);
+      setCustomTimerOpen(false);
+    }
   }, [nowPlayingOpen]);
 
-  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
-  const bufferedPct = duration > 0 ? Math.min(100, (bufferedEnd / duration) * 100) : 0;
   const effectiveVol = isMuted ? 0 : volume;
   const volPct = Math.round(effectiveVol * 100);
   const liked = currentTrack ? isLiked(currentTrack.id) : false;
@@ -198,17 +203,25 @@ export const NowPlayingSheet: React.FC = () => {
               </motion.button>
             </div>
 
-            {/* Stage Mode Switcher — Bouncy ColorOS 17 Tab Glider */}
-            <div className="frosted-glass relative flex items-center p-1 rounded-full border border-[var(--border)] bg-[var(--bg-surface)]/78">
+            {/* Stage Mode Switcher — Bouncy ColorOS 17 Capsule + Tab Glider */}
+            <div
+              key={`np-cap-${modeCapsulePulse}`}
+              className={`frosted-glass relative flex items-center p-1 rounded-full border border-[var(--border)] bg-[var(--bg-surface)]/78 ${
+                modeCapsulePulse > 0 ? 'capsule-pulse' : ''
+              }`}
+            >
               {ART_MODES.map((m) => {
                 const active = artMode === m.id;
                 return (
                   <motion.button
                     key={m.id}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.89 }}
+                    whileHover={{ scale: 1.04 }}
+                    whileTap={{ scale: 0.9 }}
                     transition={BOUNCE_SPRING}
-                    onClick={() => setArtMode(m.id)}
+                    onClick={() => {
+                      setArtMode(m.id);
+                      setModeCapsulePulse((p) => p + 1);
+                    }}
                     className={`relative px-4 py-1 rounded-full text-[12.5px] font-medium transition-colors ${
                       active ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                     }`}
@@ -226,95 +239,8 @@ export const NowPlayingSheet: React.FC = () => {
               })}
             </div>
 
-            <div className="flex items-center justify-end gap-2 min-w-[200px] relative">
-              {/* Bouncy Timer Button */}
-              <motion.button
-                key={`timer-btn-${timerBounceKey}`}
-                initial={timerBounceKey > 0 ? { scale: 0.86 } : false}
-                animate={
-                  timerBounceKey > 0
-                    ? { scale: [0.86, 1.14, 0.96, 1] }
-                    : { scale: 1 }
-                }
-                whileHover={{ scale: 1.06, y: -1 }}
-                whileTap={{ scale: 0.88 }}
-                transition={BOUNCE_SPRING}
-                onClick={handleToggleTimer}
-                title="Sleep timer"
-                className={`frosted-glass h-9 inline-flex items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors ${
-                  sleepMinutesLeft || sleepMenuOpen
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                    : 'border-[var(--border)] bg-[var(--bg-surface)]/80 text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <Moon className="w-3.5 h-3.5" />
-                <span>{sleepMinutesLeft ? `${sleepMinutesLeft}m` : 'Timer'}</span>
-              </motion.button>
-
+            <div className="flex items-center justify-end gap-2 min-w-[200px]">
               <ThemeToggleButton compact />
-
-              {/* Staggered Bouncy Timer Pop-Out (10, 20, 30, 40, 50 min) flying out of and back into Timer button */}
-              <AnimatePresence>
-                {sleepMenuOpen && (
-                  <motion.div
-                    key="timer-popover"
-                    initial={{ opacity: 0, scale: 0.35, y: -16, x: 12 }}
-                    animate={{ opacity: 1, scale: 1, y: 0, x: 0 }}
-                    exit={{ opacity: 0, scale: 0.3, y: -18, x: 16 }}
-                    transition={POPOVER_SPRING}
-                    style={{ transformOrigin: 'top right' }}
-                    className="frosted-glass absolute right-11 top-12 z-40 w-44 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/92 p-1.5 shadow-[var(--shadow-lg)]"
-                  >
-                    <div className="px-2.5 py-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--ink-muted)]">
-                      Sleep Timer
-                    </div>
-                    <div className="space-y-0.5">
-                      {TIMER_OPTIONS.map((min, idx) => {
-                        const isSelected = sleepMinutesLeft === min;
-                        return (
-                          <motion.button
-                            key={min}
-                            initial={{ opacity: 0, y: -10, scale: 0.6 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -12, scale: 0.55 }}
-                            transition={{
-                              ...BOUNCE_SPRING,
-                              delay: idx * 0.032,
-                            }}
-                            whileHover={{ scale: 1.04, x: 2 }}
-                            whileTap={{ scale: 0.88 }}
-                            onClick={() => handleSelectTimer(min)}
-                            className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-[13px] font-medium transition-colors ${
-                              isSelected
-                                ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                                : 'text-[var(--ink)] hover:bg-[var(--bg-hover)]'
-                            }`}
-                          >
-                            <span>{min} minutes</span>
-                            <span className="font-mono-num text-[10.5px] opacity-65">
-                              {min}m
-                            </span>
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-                    {sleepMinutesLeft && (
-                      <motion.button
-                        initial={{ opacity: 0, y: -6, scale: 0.7 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.6 }}
-                        transition={{ ...BOUNCE_SPRING, delay: 0.16 }}
-                        whileHover={{ scale: 1.03 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={() => handleSelectTimer(null)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors mt-1 border-t border-[var(--border)] pt-2"
-                      >
-                        Turn off timer
-                      </motion.button>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
           </header>
 
@@ -507,49 +433,161 @@ export const NowPlayingSheet: React.FC = () => {
                     </div>
                   </div>
 
-                  <motion.button
-                    whileHover={{ scale: 1.09 }}
-                    whileTap={{ scale: 0.8 }}
-                    transition={BOUNCE_SPRING}
-                    onClick={() => toggleLike(currentTrack.id)}
-                    aria-label={liked ? 'Remove from Liked' : 'Save to Liked'}
-                    className={`frosted-glass mt-1 p-2.5 rounded-full border transition-colors shrink-0 ${
-                      liked
-                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                        : 'border-[var(--border)] bg-[var(--bg-surface)]/75 text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    <Heart className={`w-[18px] h-[18px] stroke-[1.75] ${liked ? 'fill-current' : ''}`} />
-                  </motion.button>
+                  <div className="relative flex items-center gap-2 shrink-0 mt-1">
+                    {/* Bouncy Timer button positioned directly LEFT of Like */}
+                    <motion.button
+                      key={`timer-btn-${timerBounceKey}`}
+                      initial={timerBounceKey > 0 ? { scale: 0.82 } : false}
+                      animate={
+                        timerBounceKey > 0
+                          ? { scale: [0.82, 1.15, 0.96, 1] }
+                          : { scale: 1 }
+                      }
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.82 }}
+                      transition={BOUNCE_SPRING}
+                      onClick={handleToggleTimer}
+                      title="Sleep timer"
+                      className={`frosted-glass h-10 inline-flex items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors ${
+                        sleepMinutesLeft || sleepMenuOpen
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border)] bg-[var(--bg-surface)]/75 text-[var(--ink-secondary)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      <Moon className="w-[15px] h-[15px]" />
+                      {sleepMinutesLeft && (
+                        <span className="font-mono-num text-[11px]">{sleepMinutesLeft}m</span>
+                      )}
+                    </motion.button>
+
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.78 }}
+                      transition={BOUNCE_SPRING}
+                      onClick={() => toggleLike(currentTrack.id)}
+                      aria-label={liked ? 'Remove from Liked' : 'Save to Liked'}
+                      className={`frosted-glass p-2.5 rounded-full border transition-colors shrink-0 ${
+                        liked
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border)] bg-[var(--bg-surface)]/75 text-[var(--ink-secondary)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      <Heart className={`w-[18px] h-[18px] stroke-[1.75] ${liked ? 'fill-current' : ''}`} />
+                    </motion.button>
+
+                    {/* Staggered Bouncy Sleep Timer Pop-Out growing UP above the Timer button */}
+                    <AnimatePresence>
+                      {sleepMenuOpen && (
+                        <motion.div
+                          key="timer-popover"
+                          initial={{ opacity: 0, scale: 0.25, y: 18, x: 8 }}
+                          animate={{ opacity: 1, scale: 1, y: 0, x: 0 }}
+                          exit={{ opacity: 0, scale: 0.25, y: 18, x: 8 }}
+                          transition={POPOVER_SPRING}
+                          style={{ transformOrigin: 'bottom right' }}
+                          className="frosted-glass absolute right-12 bottom-13 z-40 w-48 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)]/92 p-1.5 shadow-[var(--shadow-lg)]"
+                        >
+                          <div className="px-2.5 py-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--ink-muted)]">
+                            Sleep Timer
+                          </div>
+                          <div className="space-y-0.5">
+                            {TIMER_OPTIONS.map((min, idx) => {
+                              const isSelected = sleepMinutesLeft === min;
+                              return (
+                                <motion.button
+                                  key={min}
+                                  initial={{ opacity: 0, y: 8, scale: 0.65 }}
+                                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                                  exit={{ opacity: 0, y: 8, scale: 0.6 }}
+                                  transition={{
+                                    ...BOUNCE_SPRING,
+                                    delay: (TIMER_OPTIONS.length - 1 - idx) * 0.032,
+                                  }}
+                                  whileHover={{ scale: 1.03, x: 2 }}
+                                  whileTap={{ scale: 0.88 }}
+                                  onClick={() => handleSelectTimer(min)}
+                                  className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-[13px] font-medium transition-colors ${
+                                    isSelected
+                                      ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                                      : 'text-[var(--ink)] hover:bg-[var(--bg-hover)]'
+                                  }`}
+                                >
+                                  <span>{min} minutes</span>
+                                </motion.button>
+                              );
+                            })}
+                          </div>
+
+                          <div className="mt-1 pt-1.5 border-t border-[var(--border)] space-y-1">
+                            {!customTimerOpen ? (
+                              <motion.button
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ ...BOUNCE_SPRING, delay: 0.12 }}
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.9 }}
+                                onClick={() => setCustomTimerOpen(true)}
+                                className="w-full text-left px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-[var(--ink)] hover:bg-[var(--bg-hover)] transition-colors"
+                              >
+                                Custom timer…
+                              </motion.button>
+                            ) : (
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  const val = parseInt(customMinutes, 10);
+                                  if (Number.isFinite(val) && val >= 1) {
+                                    handleSelectTimer(Math.min(240, val));
+                                    setCustomTimerOpen(false);
+                                    setCustomMinutes('');
+                                  }
+                                }}
+                                className="flex items-center gap-1.5 px-1.5 py-1"
+                              >
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={240}
+                                  autoFocus
+                                  placeholder="Min"
+                                  value={customMinutes}
+                                  onChange={(e) => setCustomMinutes(e.target.value)}
+                                  className="w-full h-8 px-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-2)] font-mono-num text-[12px] text-[var(--ink)] focus:outline-none focus:border-[var(--accent)]"
+                                />
+                                <button
+                                  type="submit"
+                                  className="bouncy-btn h-8 px-2.5 rounded-lg bg-[var(--accent)] text-white text-[11.5px] font-semibold shrink-0"
+                                >
+                                  Set
+                                </button>
+                              </form>
+                            )}
+
+                            {sleepMinutesLeft && (
+                              <button
+                                onClick={() => handleSelectTimer(null)}
+                                className="bouncy-tap w-full text-left px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors"
+                              >
+                                Turn off timer
+                              </button>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 </div>
 
-                {/* Scrubber */}
-                <div className="space-y-1.5">
-                  <div
-                    className="relative h-5 flex items-center cursor-pointer group"
-                    onClick={(e) => {
-                      if (duration <= 0) return;
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                      seekTo(pct * duration);
-                    }}
-                  >
-                    <div className="relative w-full h-1.5 rounded-full bg-[var(--border-strong)]/70 overflow-hidden">
-                      <div
-                        className="absolute inset-y-0 left-0 bg-[var(--ink-muted)]/35"
-                        style={{ width: `${bufferedPct}%` }}
-                      />
-                      <div
-                        className="absolute inset-y-0 left-0 bg-[var(--accent)] rounded-full"
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
-                    <span
-                      className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[var(--ink)] border-2 border-[var(--bg)] shadow-md transition-transform group-hover:scale-115"
-                      style={{ left: `${progressPct}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between font-mono-num text-[11.5px] text-[var(--ink-muted)]">
+                {/* Orange Shooting-Star Scrubber */}
+                <div className="space-y-1">
+                  <ShootingStarBar
+                    currentTime={currentTime}
+                    duration={duration}
+                    bufferedEnd={bufferedEnd}
+                    isPlaying={isPlaying}
+                    onSeek={seekTo}
+                  />
+                  <div className="flex justify-between font-mono-num text-[11.5px] text-[var(--ink-muted)] px-1">
                     <button
                       type="button"
                       onClick={toggleShowRemainingTime}

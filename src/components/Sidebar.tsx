@@ -19,9 +19,9 @@ import { ThemeToggleButton } from './ThemeToggleButton';
 
 const NAV_ITEMS: Array<{ id: NavRoute; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: 'home', label: 'Listen', icon: Home },
+  { id: 'search', label: 'Search', icon: Search },
   { id: 'library', label: 'Library', icon: Library },
   { id: 'playlists', label: 'Playlists', icon: ListMusic },
-  { id: 'search', label: 'Search', icon: Search },
 ];
 
 export const Sidebar: React.FC = () => {

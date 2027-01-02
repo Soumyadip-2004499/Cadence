@@ -67,7 +67,7 @@ function spawnPulseRing(x: number, y: number) {
   ring.style.setProperty('--ring-x', `${x}px`);
   ring.style.setProperty('--ring-y', `${y}px`);
   document.body.appendChild(ring);
-  window.setTimeout(() => ring.remove(), 760);
+  window.setTimeout(() => ring.remove(), 1060);
 }
 
 let isTransitionRunning = false;
@@ -131,8 +131,8 @@ export function runRadialThemeTransition(
               ],
             },
             {
-              duration: 680,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              duration: 980,
+              easing: 'cubic-bezier(0.24, 0.72, 0.34, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
           );
@@ -170,16 +170,16 @@ export function runRadialThemeTransition(
   window.setTimeout(() => {
     applyThemeDom(next);
     onCommit(next);
-  }, 260);
+  }, 380);
 
   window.setTimeout(() => {
     overlay.classList.add('fade-out');
-  }, 520);
+  }, 780);
 
   window.setTimeout(() => {
     overlay.remove();
     isTransitionRunning = false;
-  }, 820);
+  }, 1100);
 
   return next;
 }

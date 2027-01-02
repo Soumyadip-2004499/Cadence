@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Heart,
@@ -21,6 +21,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { formatTime } from '../lib/format';
 import { BOUNCE_SPRING, getPlayerDockOrigin } from '../lib/motion';
 import { Artwork } from './Artwork';
+import { ShootingStarBar } from './ShootingStarBar';
 
 export const PlayerBar: React.FC = () => {
   const {
@@ -54,31 +55,11 @@ export const PlayerBar: React.FC = () => {
     toggleRightPanelTab,
   } = usePlayer();
 
-  const barRef = useRef<HTMLDivElement | null>(null);
-  const [hoverTime, setHoverTime] = useState<number | null>(null);
-  const [hoverPct, setHoverPct] = useState(0);
   const [volHover, setVolHover] = useState(false);
 
-  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
-  const bufferedPct = duration > 0 ? Math.min(100, (bufferedEnd / duration) * 100) : 0;
   const effectiveVol = isMuted ? 0 : volume;
   const volPct = Math.round(effectiveVol * 100);
   const liked = currentTrack ? isLiked(currentTrack.id) : false;
-
-  const handleScrub = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!barRef.current || duration <= 0) return;
-    const rect = barRef.current.getBoundingClientRect();
-    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    seekTo(pct * duration);
-  };
-
-  const handleHover = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!barRef.current || duration <= 0) return;
-    const rect = barRef.current.getBoundingClientRect();
-    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    setHoverPct(pct * 100);
-    setHoverTime(pct * duration);
-  };
 
   const panelActive = (tab: 'queue' | 'lyrics' | 'eq') => rightPanelOpen && nowPlayingTab === tab;
 
@@ -220,7 +201,7 @@ export const PlayerBar: React.FC = () => {
           </button>
         </div>
 
-        {/* Inline Scrubber */}
+        {/* Inline Orange Shooting-Star Scrubber */}
         <div className="w-full flex items-center gap-2.5">
           <button
             type="button"
@@ -232,47 +213,15 @@ export const PlayerBar: React.FC = () => {
               ? `-${formatTime(Math.max(0, duration - currentTime))}`
               : formatTime(currentTime)}
           </button>
-          <div
-            ref={barRef}
-            role="slider"
-            aria-label="Seek track"
-            aria-valuemin={0}
-            aria-valuemax={Math.round(duration)}
-            aria-valuenow={Math.round(currentTime)}
-            tabIndex={0}
-            onClick={handleScrub}
-            onMouseMove={handleHover}
-            onMouseLeave={() => setHoverTime(null)}
-            className="group relative flex-1 h-4 flex items-center cursor-pointer"
-          >
-            <div className="relative w-full h-[3.5px] group-hover:h-[5px] rounded-full bg-[var(--border-strong)]/80 overflow-hidden transition-[height] duration-150">
-              <div
-                className="absolute inset-y-0 left-0 bg-[var(--ink-muted)]/35 transition-all duration-300"
-                style={{ width: `${bufferedPct}%` }}
-              />
-              <div
-                className="absolute inset-y-0 left-0 bg-[var(--accent)] rounded-full"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <span
-              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[var(--ink)] border-2 border-[var(--bg-player)] shadow opacity-0 group-hover:opacity-100 scale-75 group-hover:scale-100 transition-all duration-150"
-              style={{ left: `${progressPct}%` }}
+          <div className="flex-1 min-w-0">
+            <ShootingStarBar
+              currentTime={currentTime}
+              duration={duration}
+              bufferedEnd={bufferedEnd}
+              isPlaying={isPlaying}
+              onSeek={seekTo}
+              compact
             />
-            <AnimatePresence>
-              {hoverTime !== null && duration > 0 && (
-                <motion.div
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 2 }}
-                  transition={{ duration: 0.1 }}
-                  className="pointer-events-none absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded-md bg-[var(--ink)] text-[var(--ink-inverse)] font-mono-num text-[10.5px] shadow-md"
-                  style={{ left: `clamp(24px, ${hoverPct}%, calc(100% - 24px))` }}
-                >
-                  {formatTime(hoverTime)}
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
           <span className="font-mono-num text-[11px] text-[var(--ink-muted)] w-10 text-left shrink-0">
             {duration > 0 ? formatTime(duration) : '0:00'}
